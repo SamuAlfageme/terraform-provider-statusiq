@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-09-25
+
+Initial MVP release.
+
+### Added
+
+- Provider configuration with Zoho OAuth 2.0 authentication: refresh token flow with automatic access token renewal, or a static access token. Credentials can be set in the configuration or through `STATUSIQ_*` environment variables.
+- Support for all StatusIQ data centers (`us`, `eu`, `in`, `au`, `cn`), custom endpoints, and MSP (`mc_zaaid`) and Business Unit (`zaaid`) accounts.
+- Automatic retries with exponential backoff on HTTP 429 and 5xx responses.
+- Resource `statusiq_status_page`.
+- Resource `statusiq_component_group`.
+- Resource `statusiq_component`, with Site24x7 and email status automation.
+- Data source `statusiq_status_page`, which looks up a page by ID or name.
+- Data source `statusiq_component_group`, which looks up a group by ID or name.
+- Reusable `modules/status-page` module.
+- Registry-style documentation, an authentication guide and a Site24x7 monitors guide.
+
+### Known limitations
+
+- The public StatusIQ API does not document deleting status pages. If deletion is refused, the page is removed from the state with a warning.
+- The Site24x7 monitor associated with a component must be picked in the web client.
+
+[Unreleased]: https://github.com/SamuAlfageme/terraform-provider-statusiq/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SamuAlfageme/terraform-provider-statusiq/releases/tag/v0.1.0
