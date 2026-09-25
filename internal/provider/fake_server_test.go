@@ -21,6 +21,8 @@ type fakeStatusIQ struct {
 	groups map[string]map[string]any // componentgroup_id -> group
 	// allowPageDelete toggles support for the undocumented DELETE /statuspages/{id}.
 	allowPageDelete bool
+	// lastDeleteComponents records the delete_components query parameter of the last group deletion.
+	lastDeleteComponents string
 }
 
 func newFakeStatusIQ(t *testing.T) (*fakeStatusIQ, *httptest.Server) {
@@ -301,6 +303,7 @@ func (f *fakeStatusIQ) handleGroups(w http.ResponseWriter, r *http.Request, spID
 		}
 		ok(w, g)
 	case http.MethodDelete:
+		f.lastDeleteComponents = r.URL.Query().Get("delete_components")
 		for cid, c := range f.comps {
 			if c["componentgroup_id"] == rest[0] {
 				if r.URL.Query().Get("delete_components") == "true" {

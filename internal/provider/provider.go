@@ -181,6 +181,7 @@ func (p *statusIQProvider) Resources(_ context.Context) []func() resource.Resour
 	return []func() resource.Resource{
 		NewStatusPageResource,
 		NewComponentGroupResource,
+		NewComponentResource,
 	}
 }
 
