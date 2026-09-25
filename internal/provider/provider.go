@@ -180,11 +180,13 @@ func (p *statusIQProvider) Configure(ctx context.Context, req provider.Configure
 func (p *statusIQProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewStatusPageResource,
+		NewComponentGroupResource,
 	}
 }
 
 func (p *statusIQProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		NewStatusPageDataSource,
+		NewComponentGroupDataSource,
 	}
 }
