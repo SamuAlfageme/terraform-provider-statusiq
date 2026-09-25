@@ -13,7 +13,7 @@ import (
 // Set by goreleaser at build time.
 var version = "dev"
 
-//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name statusiq
+//go:generate go tool tfplugindocs generate --provider-name statusiq
 
 func main() {
 	var debug bool

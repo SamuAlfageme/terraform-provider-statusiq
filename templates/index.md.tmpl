@@ -1,0 +1,53 @@
+---
+page_title: "Provider: StatusIQ"
+description: |-
+  The StatusIQ provider manages Site24x7 StatusIQ status pages, components and component groups as code.
+---
+
+# StatusIQ Provider
+
+The StatusIQ provider lets you manage [StatusIQ](https://www.site24x7.com/statusiq/) (by Site24x7) status pages as code with [OpenTofu](https://opentofu.org) or Terraform.
+
+Use it to declare:
+
+* **Status pages** ([`statusiq_status_page`](resources/status_page.md)): the public page your customers visit.
+* **Component groups** ([`statusiq_component_group`](resources/component_group.md)): collapsible sections that organize components.
+* **Components** ([`statusiq_component`](resources/component.md)): the services whose status you publish. A component can be driven automatically by Site24x7 monitoring or updated by email.
+
+The provider talks to the [StatusIQ REST API](https://www.site24x7.com/help/statusiq/api/) and authenticates with Zoho OAuth 2.0. See the [authentication guide](guides/authentication.md) to get credentials.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Authentication
+
+StatusIQ uses Zoho OAuth 2.0. The recommended setup is a **Self Client** with a long-lived **refresh token**. The provider mints and renews short-lived access tokens from the refresh token on its own. The full walkthrough is in the [authentication guide](guides/authentication.md).
+
+Credentials can be set in the `provider` block or through environment variables. Prefer environment variables so that secrets stay out of your code:
+
+| Provider argument    | Environment variable          |
+|----------------------|-------------------------------|
+| `client_id`          | `STATUSIQ_CLIENT_ID`          |
+| `client_secret`      | `STATUSIQ_CLIENT_SECRET`      |
+| `refresh_token`      | `STATUSIQ_REFRESH_TOKEN`      |
+| `access_token`       | `STATUSIQ_ACCESS_TOKEN`       |
+| `data_center`        | `STATUSIQ_DATA_CENTER`        |
+| `zaaid`              | `STATUSIQ_ZAAID`              |
+| `msp_customer_zaaid` | `STATUSIQ_MSP_CUSTOMER_ZAAID` |
+
+### Data centers
+
+| `data_center` | API endpoint                        | Zoho Accounts                  |
+|---------------|-------------------------------------|--------------------------------|
+| `us`          | `https://www.site24x7.com/sp/api`    | `https://accounts.zoho.com`    |
+| `eu`          | `https://www.site24x7.eu/sp/api`     | `https://accounts.zoho.eu`     |
+| `in`          | `https://www.site24x7.in/sp/api`     | `https://accounts.zoho.in`     |
+| `au`          | `https://www.site24x7.net.au/sp/api` | `https://accounts.zoho.com.au` |
+| `cn`          | `https://www.site24x7.cn/sp/api`     | `https://accounts.zoho.com.cn` |
+
+### MSP and Business Unit accounts
+
+To manage an MSP customer account, set `msp_customer_zaaid`. To manage a Business Unit account, set `zaaid`. The provider sends these values as the `mc_zaaid` and `zaaid` cookies that the StatusIQ API expects.
+
+{{ .SchemaMarkdown | trimspace }}

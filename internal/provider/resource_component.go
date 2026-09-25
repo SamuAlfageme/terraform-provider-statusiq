@@ -48,7 +48,8 @@ func (r *componentResource) Metadata(_ context.Context, req resource.MetadataReq
 func (r *componentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a StatusIQ component: a functional part of your service or infrastructure (a website, an API, a region...) whose status is shown on the status page.\n\n" +
-			"Set `site24x7_automation = true` to let Site24x7 monitoring drive the status of the component, and `email_automation = true` to update it by email.",
+			"Set `site24x7_automation = true` to let Site24x7 monitoring drive the status of the component, and `email_automation = true` to update it by email. " +
+			"See the [Linking components to Site24x7 monitors](../guides/site24x7-monitors.md) guide.",
 		Attributes: map[string]schema.Attribute{
 			"id":             computedString("Unique ID of the component (`component_id`)."),
 			"status_page_id": statusPageIDAttribute("component"),
