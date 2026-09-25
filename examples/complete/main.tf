@@ -1,4 +1,4 @@
-# A complete status page: groups of components, some driven by Site24x7 monitoring.
+# A complete status page built with the reusable status-page module.
 #
 #   export STATUSIQ_CLIENT_ID=... STATUSIQ_CLIENT_SECRET=... STATUSIQ_REFRESH_TOKEN=...
 #   tofu init && tofu apply
@@ -13,66 +13,46 @@ terraform {
 }
 
 provider "statusiq" {
-  data_center = var.data_center
+  data_center = "us"
 }
 
-variable "data_center" {
-  type    = string
-  default = "us"
-}
+module "status_page" {
+  # From another repository, use:
+  # source = "github.com/SamuAlfageme/terraform-provider-statusiq//modules/status-page?ref=v0.1.0"
+  source = "../../modules/status-page"
 
-variable "services" {
-  description = "Components to publish, keyed by group name."
-  type = map(list(object({
-    name        = string
-    description = optional(string, "")
-    site24x7    = optional(bool, true)
-  })))
-  default = {
-    "Web" = [
-      { name = "Website", description = "www.acme.example" },
-      { name = "Dashboard", description = "app.acme.example" },
-    ]
-    "APIs" = [
-      { name = "Public API", description = "api.acme.example" },
-      { name = "Webhooks", site24x7 = false },
-    ]
-  }
-}
-
-resource "statusiq_status_page" "this" {
   name          = "Acme Status"
   description   = "Real-time operational status of Acme services."
   company_name  = "Acme Corporation"
   website_url   = "https://www.acme.example"
   support_email = "support@acme.example"
-}
 
-resource "statusiq_component_group" "this" {
-  for_each = var.services
-
-  status_page_id = statusiq_status_page.this.id
-  name           = each.key
-}
-
-locals {
-  components = merge([
-    for group, items in var.services : {
-      for item in items : "${group}/${item.name}" => merge(item, { group = group })
+  component_groups = {
+    "Web" = {
+      components = {
+        "Website"   = { description = "www.acme.example", site24x7_automation = true }
+        "Dashboard" = { description = "app.acme.example", site24x7_automation = true }
+      }
     }
-  ]...)
-}
-
-resource "statusiq_component" "this" {
-  for_each = local.components
-
-  status_page_id      = statusiq_status_page.this.id
-  component_group_id  = statusiq_component_group.this[each.value.group].id
-  name                = each.value.name
-  description         = each.value.description
-  site24x7_automation = each.value.site24x7
+    "APIs" = {
+      description = "Public APIs and integrations"
+      components = {
+        "Public API" = { description = "api.acme.example", site24x7_automation = true }
+        "Webhooks"   = { email_automation = true }
+      }
+    }
+    "" = {
+      components = {
+        "Support portal" = {}
+      }
+    }
+  }
 }
 
 output "status_page_url" {
-  value = statusiq_status_page.this.url
+  value = module.status_page.url
+}
+
+output "automation_emails" {
+  value = module.status_page.automation_emails
 }
