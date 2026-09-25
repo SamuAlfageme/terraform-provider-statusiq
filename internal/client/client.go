@@ -164,7 +164,7 @@ func (c *Client) token(ctx context.Context, force bool) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("requesting access token: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 
 	var tr tokenResponse
@@ -245,7 +245,7 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 			return fmt.Errorf("%s %s: %w", method, path, err)
 		}
 		respBody, readErr := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if readErr != nil {
 			return fmt.Errorf("%s %s: reading response: %w", method, path, readErr)
 		}
