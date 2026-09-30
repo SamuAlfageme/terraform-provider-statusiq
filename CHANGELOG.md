@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-09-30
+
 ### Added
 
 - Resource `statusiq_site24x7_import`, which imports a Site24x7 monitor as a component, or a monitor group as a component group, linked to its monitors. It uses an undocumented StatusIQ endpoint, waits for the asynchronous import to finish, and needs the `Site24x7.Admin.Read` OAuth scope.
@@ -33,5 +35,6 @@ Initial MVP release.
 - The public StatusIQ API does not document deleting status pages. If deletion is refused, the page is removed from the state with a warning.
 - The Site24x7 monitor associated with a component must be picked in the web client.
 
-[Unreleased]: https://github.com/SamuAlfageme/terraform-provider-statusiq/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/SamuAlfageme/terraform-provider-statusiq/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/SamuAlfageme/terraform-provider-statusiq/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SamuAlfageme/terraform-provider-statusiq/releases/tag/v0.1.0
