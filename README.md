@@ -33,6 +33,7 @@ resource "statusiq_component" "public_api" {
 | Status pages | [`statusiq_status_page`](docs/resources/status_page.md) | [`statusiq_status_page`](docs/data-sources/status_page.md) |
 | Component groups | [`statusiq_component_group`](docs/resources/component_group.md) | [`statusiq_component_group`](docs/data-sources/component_group.md) |
 | Components | [`statusiq_component`](docs/resources/component.md) | – |
+| Site24x7 monitor imports | [`statusiq_site24x7_import`](docs/resources/site24x7_import.md) | – |
 
 * Zoho OAuth 2.0 with automatic access token refresh from a refresh token
 * All StatusIQ data centers (`us`, `eu`, `in`, `au`, `cn`), plus MSP and Business Unit accounts
@@ -44,7 +45,7 @@ resource "statusiq_component" "public_api" {
 
 ### 1. Get credentials
 
-Create a Zoho **Self Client** and a **refresh token** with the `StatusPages.Admin.All` scope (add `StatusPages.Operations.All` for future incident support). The [authentication guide](docs/guides/authentication.md) walks through each step.
+Create a Zoho **Self Client** and a **refresh token** with the `StatusPages.Admin.All` scope (add `StatusPages.Operations.All` for future incident support, and `Site24x7.Admin.Read` to use `statusiq_site24x7_import`). The [authentication guide](docs/guides/authentication.md) walks through each step.
 
 ### 2. Configure the provider
 

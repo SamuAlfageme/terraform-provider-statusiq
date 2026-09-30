@@ -182,6 +182,7 @@ func (p *statusIQProvider) Resources(_ context.Context) []func() resource.Resour
 		NewStatusPageResource,
 		NewComponentGroupResource,
 		NewComponentResource,
+		NewSite24x7ImportResource,
 	}
 }
 

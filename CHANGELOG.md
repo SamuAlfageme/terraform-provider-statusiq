@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Resource `statusiq_site24x7_import`, which imports a Site24x7 monitor as a component, or a monitor group as a component group, linked to its monitors. It uses an undocumented StatusIQ endpoint, waits for the asynchronous import to finish, and needs the `Site24x7.Admin.Read` OAuth scope.
+
 ## [0.1.0] - 2026-09-25
 
 Initial MVP release.

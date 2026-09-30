@@ -23,6 +23,28 @@ type fakeStatusIQ struct {
 	allowPageDelete bool
 	// lastDeleteComponents records the delete_components query parameter of the last group deletion.
 	lastDeleteComponents string
+
+	// s247Monitors and s247Groups are the Site24x7 inventory that can be imported.
+	s247Monitors map[string]fakeMonitor
+	s247Groups   map[string]fakeMonitorGroup
+	// pendingImports are accepted Site24x7 imports that have not completed yet.
+	pendingImports []*fakeImport
+	// importDelay is how many GET requests an import takes to complete.
+	importDelay int
+	// lastImport records the body of the last Site24x7 import request.
+	lastImport map[string]any
+}
+
+type fakeMonitor struct{ name, kind string }
+
+type fakeMonitorGroup struct {
+	name, desc string
+	monitors   []string
+}
+
+type fakeImport struct {
+	remaining int
+	body      map[string]any
 }
 
 func newFakeStatusIQ(t *testing.T) (*fakeStatusIQ, *httptest.Server) {
@@ -30,6 +52,15 @@ func newFakeStatusIQ(t *testing.T) (*fakeStatusIQ, *httptest.Server) {
 		t: t, nextID: 1000,
 		pages: map[string]map[string]any{}, comps: map[string]map[string]any{}, groups: map[string]map[string]any{},
 		allowPageDelete: true,
+		s247Monitors: map[string]fakeMonitor{
+			"5550001": {name: "API availability", kind: "RESTAPI"},
+			"5550002": {name: "Website", kind: "URL"},
+			"5550003": {name: "Homepage speed", kind: "HOMEPAGE"},
+		},
+		s247Groups: map[string]fakeMonitorGroup{
+			"5559001": {name: "Platform", desc: "Platform services", monitors: []string{"5550002", "5550003"}},
+		},
+		importDelay: 2,
 	}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -81,7 +112,16 @@ func (f *fakeStatusIQ) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 	}
 
+	// The Site24x7 import completes asynchronously, a few requests later.
+	if r.Method == http.MethodGet {
+		f.progressImports()
+	}
+
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/sp/api"), "/"), "/")
+	if len(parts) == 1 && parts[0] == "site24x7_resources_migration" && r.Method == http.MethodPost {
+		f.handleSite24x7Import(w, body)
+		return
+	}
 	if len(parts) == 0 || parts[0] != "statuspages" {
 		notFound(w, "URL")
 		return
@@ -247,7 +287,13 @@ func (f *fakeStatusIQ) handleComponents(w http.ResponseWriter, r *http.Request, 
 		out := copyMap(c)
 		autos := []map[string]any{}
 		for _, a := range c["status_update_automation_info"].([]map[string]any) {
-			autos = append(autos, map[string]any{"automate_id": a["automate_id"], "add_automation": true})
+			entry := map[string]any{"automate_id": a["automate_id"], "add_automation": true}
+			for _, k := range []string{"site24x7_monitor_id", "site24x7_monitor_name", "site24x7_monitor_type"} {
+				if v, ok := a[k]; ok {
+					entry[k] = v
+				}
+			}
+			autos = append(autos, entry)
 		}
 		out["status_update_automation_info"] = autos
 		ok(w, out)
@@ -270,14 +316,18 @@ func (f *fakeStatusIQ) handleGroups(w http.ResponseWriter, r *http.Request, spID
 				"componentgroup_id": id, "statuspage_id": spID,
 				"componentgroup_display_name": body["componentgroup_display_name"],
 				"componentgroup_desc":         "", "enc_componentgroup_id": "enc-" + id,
+				"site24x7_monitor_group_id": "",
 			}
 			f.groups[id] = g
 			ok(w, g)
 		case http.MethodGet:
 			list := []map[string]any{}
-			for _, g := range f.groups {
+			for gid, g := range f.groups {
 				if g["statuspage_id"] == spID {
-					list = append(list, g)
+					// Like the real API, the list includes the members.
+					out := copyMap(g)
+					out["componentgroup_components"] = f.groupMembers(gid)
+					list = append(list, out)
 				}
 			}
 			ok(w, list)
@@ -315,5 +365,104 @@ func (f *fakeStatusIQ) handleGroups(w http.ResponseWriter, r *http.Request, spID
 		}
 		delete(f.groups, rest[0])
 		ok(w, g)
+	}
+}
+
+// handleSite24x7Import mimics the undocumented POST /site24x7_resources_migration:
+// it answers 201 with only a message and completes later. Unknown IDs are
+// silently ignored.
+func (f *fakeStatusIQ) handleSite24x7Import(w http.ResponseWriter, body map[string]any) {
+	if _, found := f.pages[fmt.Sprint(body["statuspage_id"])]; !found {
+		notFound(w, "Status page")
+		return
+	}
+	f.lastImport = body
+	f.pendingImports = append(f.pendingImports, &fakeImport{remaining: f.importDelay, body: body})
+	writeJSON(w, http.StatusCreated, map[string]any{"code": 0, "message": "success", "data": map[string]any{
+		"msg": "We are importing selected  Site24x7 resources to your status page. Please check your page later as this might take a while.",
+	}})
+}
+
+func (f *fakeStatusIQ) progressImports() {
+	pending := f.pendingImports[:0]
+	for _, imp := range f.pendingImports {
+		imp.remaining--
+		if imp.remaining > 0 {
+			pending = append(pending, imp)
+			continue
+		}
+		f.applyImport(imp.body)
+	}
+	f.pendingImports = pending
+}
+
+func stringList(v any) []string {
+	out := []string{}
+	list, _ := v.([]any)
+	for _, s := range list {
+		out = append(out, fmt.Sprint(s))
+	}
+	return out
+}
+
+// applyImport is idempotent: resources already on the page are not imported again.
+func (f *fakeStatusIQ) applyImport(body map[string]any) {
+	spID := fmt.Sprint(body["statuspage_id"])
+	for _, mid := range stringList(body["s247_monitor_ids"]) {
+		f.importMonitor(spID, mid, "")
+	}
+	for _, gid := range stringList(body["s247_monitor_group_ids"]) {
+		mg, known := f.s247Groups[gid]
+		if !known || f.importedGroup(spID, gid) != "" {
+			continue
+		}
+		id := f.id()
+		f.groups[id] = map[string]any{
+			"componentgroup_id": id, "statuspage_id": spID,
+			"componentgroup_display_name": mg.name, "componentgroup_desc": mg.desc,
+			"enc_componentgroup_id": "enc-" + id, "site24x7_monitor_group_id": gid,
+			"site24x7_parent_group_id": "", "sync_with_site24x7_monitor_group": "",
+		}
+		for _, mid := range mg.monitors {
+			f.importMonitor(spID, mid, id)
+		}
+	}
+}
+
+func (f *fakeStatusIQ) importedGroup(spID, gid string) string {
+	for id, g := range f.groups {
+		if g["statuspage_id"] == spID && g["site24x7_monitor_group_id"] == gid {
+			return id
+		}
+	}
+	return ""
+}
+
+func (f *fakeStatusIQ) importMonitor(spID, mid, groupID string) {
+	m, known := f.s247Monitors[mid]
+	if !known {
+		return
+	}
+	for _, c := range f.comps {
+		if c["statuspage_id"] != spID {
+			continue
+		}
+		autos, _ := c["status_update_automation_info"].([]map[string]any)
+		for _, a := range autos {
+			if a["site24x7_monitor_id"] == mid {
+				return
+			}
+		}
+	}
+	id := f.id()
+	f.comps[id] = map[string]any{
+		"component_id": id, "statuspage_id": spID, "componentgroup_id": groupID, "desc": "",
+		"display_name": m.name, "is_group": false, "site24x7_monitor_type": m.kind,
+		"co_permalink": "#/components/enc-" + id, "enc_component_id": "enc-" + id,
+		"component_status": 1,
+		"status_update_automation_info": []map[string]any{{
+			"automate_id": 1, "site24x7_monitor_id": mid,
+			"site24x7_monitor_name": m.name, "site24x7_monitor_type": m.kind,
+		}},
 	}
 }

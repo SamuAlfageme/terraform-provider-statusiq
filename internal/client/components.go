@@ -18,6 +18,10 @@ type AutomationInfo struct {
 	AutomateID      FlexInt `json:"automate_id"`
 	AddAutomation   *bool   `json:"add_automation,omitempty"`
 	AutomateEmailID string  `json:"automate_emailid,omitempty"`
+	// Site24x7 monitor feeding the component (undocumented, set by the Site24x7 import).
+	Site24x7MonitorID   FlexString `json:"site24x7_monitor_id,omitempty"`
+	Site24x7MonitorName string     `json:"site24x7_monitor_name,omitempty"`
+	Site24x7MonitorType string     `json:"site24x7_monitor_type,omitempty"`
 }
 
 // ComponentInput is the request body for creating or updating a component.
@@ -95,6 +99,8 @@ type ComponentGroup struct {
 	Description  string       `json:"componentgroup_desc"`
 	EncID        string       `json:"enc_componentgroup_id"`
 	Components   []FlexString `json:"componentgroup_components"`
+	// Site24x7 monitor group the component group was imported from (undocumented).
+	Site24x7MonitorGroupID FlexString `json:"site24x7_monitor_group_id"`
 }
 
 func componentGroupsPath(statusPageID string) string {
