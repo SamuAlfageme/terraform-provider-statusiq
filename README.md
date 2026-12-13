@@ -34,6 +34,9 @@ resource "statusiq_component" "public_api" {
 | Component groups | [`statusiq_component_group`](docs/resources/component_group.md) | [`statusiq_component_group`](docs/data-sources/component_group.md) |
 | Components | [`statusiq_component`](docs/resources/component.md) | – |
 | Site24x7 monitor imports | [`statusiq_site24x7_import`](docs/resources/site24x7_import.md) | – |
+| Maintenance windows | [`statusiq_maintenance`](docs/resources/maintenance.md) | – |
+| Incidents and their updates | [`statusiq_incident`](docs/resources/incident.md) | – |
+| Incident postmortems | [`statusiq_incident_postmortem`](docs/resources/incident_postmortem.md) | – |
 
 * Zoho OAuth 2.0 with automatic access token refresh from a refresh token
 * All StatusIQ data centers (`us`, `eu`, `in`, `au`, `cn`), plus MSP and Business Unit accounts
@@ -45,7 +48,7 @@ resource "statusiq_component" "public_api" {
 
 ### 1. Get credentials
 
-Create a Zoho **Self Client** and a **refresh token** with the `StatusPages.Admin.All` scope (add `StatusPages.Operations.All` for future incident support, and `Site24x7.Admin.Read` to use `statusiq_site24x7_import`). The [authentication guide](docs/guides/authentication.md) walks through each step.
+Create a Zoho **Self Client** and a **refresh token** with the `StatusPages.Admin.All` scope (add `StatusPages.Operations.All` for incidents, maintenance windows and postmortems, and `Site24x7.Admin.Read` to use `statusiq_site24x7_import`). The [authentication guide](docs/guides/authentication.md) walks through each step.
 
 ### 2. Configure the provider
 
@@ -103,37 +106,34 @@ tofu import statusiq_component.public_api <status_page_id>/<component_id>
 * **Deleting status pages**: the public API documents no delete endpoint for status pages. On `destroy`, the provider tries the deletion. If the API refuses it, the page is removed from the state with a warning, and you delete it from the web client.
 * **Choosing the Site24x7 monitor**: `site24x7_automation = true` turns on Site24x7-driven status updates. The public API does not expose *which* monitor feeds a component, so that association is made once in the web client. See the [Site24x7 guide](docs/guides/site24x7-monitors.md).
 * **Status page preferences** (subscriptions, history, custom domain, etc.) are not managed yet.
+* **Resolved incidents** are located by the API with their start time as well as their ID. Import active incidents, or keep `start_time` in the configuration. Updates cannot be posted on a resolved incident.
+* **Maintenance reminders** a number of days in advance (`maintenance_notify_custom_pref`) are not managed yet.
 
 ## Roadmap
 
-The next milestone is **incident and maintenance communication through GitOps**. The goal is for a merge request to declare an incident or a maintenance window, so that review, approval and audit trail come from the Git workflow:
+Incidents, incident updates, maintenance windows and postmortems can now be declared in code, so that review, approval and audit trail of customer communication come from the Git workflow:
 
 ```hcl
-# Planned: not available yet
-resource "statusiq_maintenance" "db_upgrade" {
-  status_page_id = statusiq_status_page.acme.id
-  title          = "Database upgrade"
-  start_time     = "2026-10-03T22:00:00Z"
-  end_time       = "2026-10-04T00:00:00Z"
-  component_ids  = [statusiq_component.public_api.id]
-  notify_subscribers = true
-}
-
 resource "statusiq_incident" "api_degraded" {
   status_page_id = statusiq_status_page.acme.id
   title          = "Elevated API error rates"
-  state          = "investigating" # identified → observing → resolved
-  message        = "We are investigating increased 5xx responses."
-  affected_components = {
-    (statusiq_component.public_api.id) = "degraded_performance"
+  severity       = "partial_outage"
+  components     = [statusiq_component.public_api.id]
+
+  update {
+    state   = "investigating"
+    message = "We are investigating increased 5xx responses."
   }
+  # Append an update block to post the next update.
 }
 ```
 
 Planned, in rough order:
 
-- [ ] `statusiq_maintenance`: scheduled maintenance windows (once, daily, weekly and monthly)
-- [ ] `statusiq_incident`: incidents with state progress updates, which resolve on destroy
+- [x] `statusiq_maintenance`: scheduled maintenance windows (once, daily, weekly and monthly)
+- [x] `statusiq_incident`: incidents with state progress updates, which resolve on destroy
+- [x] `statusiq_incident_postmortem`: postmortems of resolved incidents
+- [ ] `statusiq_component` data source, to look components up by name
 - [ ] `statusiq_incident_template`: reusable incident and maintenance templates
 - [ ] Status page preferences, custom domain and security settings
 - [ ] Subscribers and third-party components

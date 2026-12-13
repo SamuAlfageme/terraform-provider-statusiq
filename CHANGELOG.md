@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Resource `statusiq_maintenance`, which schedules maintenance windows (once, daily, weekly, monthly by date and monthly by day) with email and SMS notification preferences.
+- Resource `statusiq_incident`, which publishes an incident and its status updates as `update` blocks. Posted updates can be corrected in place but not removed, and destroying the incident resolves it by default (`on_destroy`).
+- Resource `statusiq_incident_postmortem`, which writes, publishes or drafts the postmortem of a resolved incident.
+
+These resources need the `StatusPages.Operations.All` OAuth scope.
+
 ## [0.2.0] - 2026-09-30
 
 ### Added

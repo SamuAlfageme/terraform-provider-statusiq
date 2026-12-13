@@ -33,6 +33,15 @@ type fakeStatusIQ struct {
 	importDelay int
 	// lastImport records the body of the last Site24x7 import request.
 	lastImport map[string]any
+
+	// Incidents, maintenance windows and postmortems (see fake_server_ops_test.go).
+	incidents    map[string]*fakeIncident
+	maintenances map[string]map[string]any
+	postmortems  map[string]map[string]any
+	// lastStatusUpdate records the body of the last incident status update request.
+	lastStatusUpdate map[string]any
+	// clock counts seconds for server-side timestamps, so that they are ordered.
+	clock int
 }
 
 type fakeMonitor struct{ name, kind string }
@@ -60,7 +69,10 @@ func newFakeStatusIQ(t *testing.T) (*fakeStatusIQ, *httptest.Server) {
 		s247Groups: map[string]fakeMonitorGroup{
 			"5559001": {name: "Platform", desc: "Platform services", monitors: []string{"5550002", "5550003"}},
 		},
-		importDelay: 2,
+		importDelay:  2,
+		incidents:    map[string]*fakeIncident{},
+		maintenances: map[string]map[string]any{},
+		postmortems:  map[string]map[string]any{},
 	}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -138,6 +150,16 @@ func (f *fakeStatusIQ) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.handleComponents(w, r, parts[1], parts[3:], body)
+	case len(parts) >= 3 && (parts[2] == "incidents" || parts[2] == "maintenance"):
+		if _, ok := f.pages[parts[1]]; !ok {
+			notFound(w, "Status page")
+			return
+		}
+		if parts[2] == "incidents" {
+			f.handleIncidents(w, r, parts[1], parts[3:], body)
+		} else {
+			f.handleMaintenance(w, r, parts[1], parts[3:], body)
+		}
 	case len(parts) >= 3 && parts[2] == "component_groups":
 		if _, ok := f.pages[parts[1]]; !ok {
 			notFound(w, "Status page")
