@@ -27,7 +27,7 @@ Click **Create** and copy the generated code (the *grant token*).
 
 -> `statusiq_site24x7_import` also needs `Site24x7.Admin.Read` to read your Site24x7 monitors: use `StatusPages.Admin.All,StatusPages.Operations.All,Site24x7.Admin.Read`. A Zoho token only gets the scopes you list, so if you add one later, generate a new refresh token.
 
--> The other resources need only the `StatusPages.Admin.*` scopes. Adding `StatusPages.Operations.All` now means the same credentials will keep working for incident and maintenance management in future releases.
+-> `statusiq_incident`, `statusiq_incident_postmortem` and `statusiq_maintenance` need `StatusPages.Operations.All`. The other resources need only the `StatusPages.Admin.*` scopes.
 
 ## 3. Exchange the grant token for a refresh token
 

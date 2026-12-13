@@ -63,12 +63,15 @@ Before you finish a change, run all of these and make sure they pass:
 - **Commits:** use Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`), with one feature per commit.
 - **Secrets:** never commit credentials or `.tfstate`. Use `STATUSIQ_*` environment variables.
 
-## Adding incidents and maintenance (roadmap)
+## Incidents, maintenance and postmortems
 
-The next planned resources are `statusiq_incident` and `statusiq_maintenance`. They use the `StatusPages.Operations.*` scopes:
+`statusiq_incident`, `statusiq_incident_postmortem` and `statusiq_maintenance` use the `StatusPages.Operations.*` scopes. API quirks they handle:
 
-- Incidents: `POST/GET/PUT/DELETE /statuspages/{id}/incidents/active[/{incident_id}]`, plus progress updates at `/incident_status_updates`. States: `10` Acknowledged, `11` Investigating, `12` Identified, `13` Observing, `14` Resolved. Destroying an incident should resolve it rather than delete it; make this configurable.
-- Maintenance: `POST/GET/PUT/DELETE /statuspages/{id}/maintenance[/{maintenance_id}]`. Frequencies: `1` Daily, `2` Weekly, `3` Once, `5` Monthly by date, `6` Monthly by day.
+- Resolving an incident (a status update with state `14`) moves it from `/incidents/active/{id}` to `/incidents/resolved/{id}`. Resolved incidents, and their postmortems, are located with a `start_date=yyyy-MM-dd HH:mm` query as well as the ID, so the incident's `start_time` is kept in state.
+- New status updates can only be posted on active incidents. Posted updates can be edited with a PUT on either list.
+- The API lists status updates newest first; the provider sorts them by `status_updated_at`.
+- The first status update is created with the incident, from `incident_desc` and `incident_status_id`, and cannot be private.
+- Maintenance notification moments are the `mnp_*` keys of `maintenance_notify_pref` (`client.MaintenanceNotifyKeys`).
 
 Model states and statuses as readable strings in the schema (e.g. `"investigating"`), and map them to the numeric constants in the client layer.
 
